@@ -1,2 +1,11 @@
 What's new:
-- First version: the Game Center of eishockey.at in its own app
+- Game Center of eishockey.at in its own app, without the site header and footer
+- Back button, settings and a bell in the tab bar
+- Dark mode (Settings: System, Light, Dark)
+- Watch pages with the bell: games, teams, tables, goalies, players, penalty list and team statistics
+- Notifications for goals, game start and end, lineups and changed statistics, checked every minute while the app is open
+- Settings > Changes lists exactly what changed on a watched page, cell by cell for tables
+- "Load all list entries" option: long lists open complete instead of "load more"
+- Test notification and notification status in the settings
+- Fixes: no more false alerts from "last updated ... minutes ago", clearer page labels, retry after a blocked or empty page
+- Now requires iOS 26 or later
