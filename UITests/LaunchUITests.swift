@@ -82,11 +82,11 @@ final class LaunchUITests: XCTestCase {
         app.launchArguments = ["-appearance", "system", "-watchSeed", "none"]
         app.launch()
         openSettings(app)
+        XCTAssertTrue(app.switches["Load all list entries"].waitForExistence(timeout: 5))
+        app.swipeUp()   // the lists below the fold
         for title in ["Scores and game start/end", "Lineups", "Statistics and tables"] {
             XCTAssertTrue(app.switches[title].waitForExistence(timeout: 5), title)
         }
-        app.swipeUp()   // the lists below the fold
         XCTAssertTrue(app.buttons["Check now"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.switches["Load all list entries"].exists)
     }
 }

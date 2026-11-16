@@ -29,7 +29,10 @@ struct SettingsView: View {
                     Text("Player, penalty and schedule lists show everything instead of a \"load more\" button. Long lists need more data and take longer to open.")
                 }
                 watchedSection
-                Section { NavigationLink("Changes (\(store.history.count))") { ChangesView() } }
+                Section {
+                    NavigationLink("Changes (\(store.history.count))") { ChangesView() }
+                    NavigationLink("Activity and statistics") { ActivityView() }
+                }
                 categorySection
                 checkSection
             }
@@ -70,7 +73,7 @@ struct SettingsView: View {
             Button {
                 Task {
                     checking = true
-                    let changes = await SiteChecker(notifier: SystemNotifier()).run(store: store)
+                    let changes = await SiteChecker(notifier: SystemNotifier(), log: .shared).run(store: store, as: .manual)
                     checkResult = changes.isEmpty ? "No changes" : "\(changes.count) change\(changes.count == 1 ? "" : "s") found"
                     checking = false
                 }

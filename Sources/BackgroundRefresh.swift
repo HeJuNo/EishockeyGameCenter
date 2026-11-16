@@ -1,5 +1,6 @@
 import BackgroundTasks
 import Foundation
+import UIKit
 
 /// Checks the watched pages when iOS grants background time. iOS decides when (about every 15 minutes at the earliest).
 enum BackgroundRefresh {
@@ -20,16 +21,32 @@ enum BackgroundRefresh {
         guard !WatchStore.shared.pages.isEmpty else { return }
         let request = BGAppRefreshTaskRequest(identifier: taskIdentifier)
         request.earliestBeginDate = nextDate(after: .now)
-        try? BGTaskScheduler.shared.submit(request)
+        do {
+            try BGTaskScheduler.shared.submit(request)
+            CheckLog.shared.add(.scheduled, "earliest \(request.earliestBeginDate?.formatted(date: .omitted, time: .shortened) ?? "-"), background refresh: \(UIApplication.shared.backgroundRefreshStatus.logName)")
+        } catch {
+            CheckLog.shared.add(.scheduled, "FAILED: \(error.localizedDescription)")
+        }
     }
 
     private static func handle(_ task: BGTask) {
         schedule()   // first, so a failed run still leads to the next one
         let work = Task {
             let store = WatchStore.shared
-            if !store.pages.isEmpty { _ = await SiteChecker(notifier: SystemNotifier()).run(store: store) }
+            if !store.pages.isEmpty { _ = await SiteChecker(notifier: SystemNotifier(), log: .shared).run(store: store, as: .background) }
             task.setTaskCompleted(success: true)
         }
-        task.expirationHandler = { work.cancel() }
+        task.expirationHandler = { CheckLog.shared.add(.expired, "iOS ended the run early"); work.cancel() }
+    }
+}
+
+private extension UIBackgroundRefreshStatus {
+    var logName: String {
+        switch self {
+        case .available: "on"
+        case .denied: "off"
+        case .restricted: "restricted"
+        @unknown default: "unknown"
+        }
     }
 }

@@ -8,7 +8,7 @@ struct EishockeyGameCenterApp: App {
     @State private var autoChecker = AutoChecker(interval: .seconds(60)) {
         let store = WatchStore.shared
         guard !store.pages.isEmpty else { return }
-        _ = await SiteChecker(notifier: SystemNotifier()).run(store: store)
+        _ = await SiteChecker(notifier: SystemNotifier(), log: .shared).run(store: store, as: .foreground)
     }
 
     init() {
@@ -29,7 +29,7 @@ struct EishockeyGameCenterApp: App {
                 .onAppear { if scenePhase == .active { autoChecker.start() } }
         }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active { autoChecker.start() } else { autoChecker.stop() }
+            if phase == .active { autoChecker.start(); CheckLog.shared.add(.opened) } else { autoChecker.stop(); if phase == .background { CheckLog.shared.add(.closed) } }
             if phase == .background { BackgroundRefresh.schedule() }
         }
     }
