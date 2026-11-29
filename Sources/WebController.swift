@@ -40,14 +40,21 @@ final class WebController: NSObject, WKNavigationDelegate, WKScriptMessageHandle
             MainActor.assumeIsolated { self?.canGoBack = web.canGoBack; self?.syncPageState() }
         }
         urlObservation = webView.observe(\.url, options: [.new]) { [weak self] _, _ in   // also fires for the site's client-side page changes
-            MainActor.assumeIsolated { self?.syncPageState() }
+            MainActor.assumeIsolated {
+                self?.syncPageState()
+                // Come back to the page the app was left on after a cold start.
+                if let url = self?.webView.url, PageRules.shouldStayInApp(url) { UserDefaults.standard.set(url.absoluteString, forKey: Self.lastURLKey) }
+            }
         }
     }
 
-    private static func initialURL() -> URL {
+    static let lastURLKey = "lastURL"
+
+    static func initialURL() -> URL {
         #if DEBUG
         if let s = UserDefaults.standard.string(forKey: "startURL"), let url = URL(string: s) { return url }  // UI tests
         #endif
+        if let s = UserDefaults.standard.string(forKey: lastURLKey), let url = URL(string: s), PageRules.shouldStayInApp(url) { return url }
         return PageRules.startURL
     }
 

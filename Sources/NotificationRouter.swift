@@ -12,12 +12,14 @@ final class NotificationRouter: NSObject, UNUserNotificationCenterDelegate {
 
     private func open(_ url: URL) { if let onOpen { onOpen(url) } else { pending = url } }
 
-    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
+    // Main-actor isolated on purpose: the completion handler the system passes ends up in UIKit,
+    // which aborts with "Call must be made on main thread" when it is called off the main thread.
+    @MainActor func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
         [.banner, .sound]
     }
 
-    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
+    @MainActor func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
         guard let text = response.notification.request.content.userInfo["url"] as? String, let url = URL(string: text) else { return }
-        await MainActor.run { open(url) }
+        open(url)
     }
 }
